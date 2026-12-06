@@ -27,7 +27,9 @@ public/uploads/*
 
 # OS, Editor & Logs
 .DS_Store
+desktop.ini
 Thumbs.db
+*.zip
 *.log
 npm-debug.log*
 .vscode/

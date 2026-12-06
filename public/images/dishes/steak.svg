@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e1b2e"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+    <radialGradient id="plate" cx="50%" cy="45%" r="50%"><stop offset="0%" stop-color="#334155"/><stop offset="80%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></radialGradient>
+    <linearGradient id="meat" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#b45309"/><stop offset="50%" stop-color="#7c2d12"/><stop offset="100%" stop-color="#451a03"/></linearGradient>
+  </defs>
+  <rect width="400" height="280" fill="url(#bg)"/>
+  <circle cx="200" cy="145" r="108" fill="url(#plate)" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+  <circle cx="200" cy="145" r="88" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+  <path d="M135 125 C140 95, 225 90, 255 120 C275 140, 260 185, 215 190 C165 195, 130 165, 135 125Z" fill="url(#meat)" stroke="#fb923c" stroke-opacity="0.35" stroke-width="2"/>
+  <path d="M155 122 L235 148 M150 142 L225 166 M170 112 L242 135" stroke="#451a03" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+  <ellipse cx="165" cy="170" rx="22" ry="14" fill="#fde68a" opacity="0.9"/>
+  <circle cx="240" cy="115" r="8" fill="#4ade80"/><circle cx="250" cy="126" r="6" fill="#22c55e"/><circle cx="232" cy="105" r="5" fill="#86efac"/>
+</svg>

@@ -1,18 +1,23 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db/client";
-import { getSupabaseClient, isSupabaseClientConfigured } from "@/lib/supabase";
+import {
+  getSupabaseClient,
+  getSupabaseServerEnv,
+  isSupabaseClientConfigured,
+} from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const configured = isSupabaseClientConfigured();
   const postgresMode = db.isPostgres;
+  const serverEnv = getSupabaseServerEnv();
 
   if (!configured) {
     return NextResponse.json({
       supabaseClientConfigured: false,
       postgresDatabaseActive: postgresMode,
-      message: "NEXT_PUBLIC_SUPABASE_URL or publishable key is missing.",
+      message: "SUPABASE_URL or publishable key is missing.",
     });
   }
 
@@ -22,10 +27,14 @@ export async function GET() {
   let detail = "";
 
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/`, {
-      headers: {
-        apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "",
-      },
+    const baseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const pubKey =
+      process.env.SUPABASE_PUBLISHABLE_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+      "";
+
+    const res = await fetch(`${baseUrl}/rest/v1/`, {
+      headers: { apikey: pubKey },
     });
     apiReachable = res.status < 500;
 
@@ -46,7 +55,9 @@ export async function GET() {
 
   return NextResponse.json({
     supabaseClientConfigured: configured,
-    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    supabaseServerEnvValid: !serverEnv.error,
+    hasSecretKey: Boolean(process.env.SUPABASE_SECRET_KEY),
+    supabaseUrl: process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
     apiReachable,
     tablesInitialized,
     postgresDatabaseActive: postgresMode,

@@ -12,6 +12,7 @@ process.env.AUTH_SECRET = "test-secret-key-minimum-32-characters-long";
 const { db, ensureDbReady } = await import("../src/db/client.ts");
 const { createSessionToken, verifySessionToken } = await import("../src/lib/crypto-auth.ts");
 const { verifyPassword, hashPassword } = await import("../src/lib/password.ts");
+const { formatE164Phone } = await import("../src/lib/email.ts");
 
 test("1. Database initializes and seeds multi-restaurant data", async () => {
   await ensureDbReady();
@@ -47,4 +48,10 @@ test("3. Dynamic QR code generator produces valid PNG Data URL & SVG", async () 
   assert.ok(dataUrl.startsWith("data:image/png;base64,"));
   const svg = await QRCode.toString(url, { type: "svg" });
   assert.ok(svg.includes("<svg"));
+});
+
+test("4. E.164 phone formatting normalizes Indian and international numbers", () => {
+  assert.equal(formatE164Phone("9881295864", "+91"), "+919881295864");
+  assert.equal(formatE164Phone("09881295864", "+91"), "+919881295864");
+  assert.equal(formatE164Phone("+1 (415) 890-4410", "+91"), "+14158904410");
 });

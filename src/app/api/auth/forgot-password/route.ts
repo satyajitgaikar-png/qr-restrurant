@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db/client";
-import { sendBrevoEmail, sendBrevoSms } from "@/lib/email";
+import { sendBrevoEmail, sendSmsOtp } from "@/lib/email";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const requestSchema = z.object({
@@ -141,7 +141,7 @@ export async function POST(req: NextRequest) {
         deliveryNote = emailRes.error || "Email delivery unavailable.";
       }
     } else {
-      const smsRes = await sendBrevoSms({
+      const smsRes = await sendSmsOtp({
         recipient: user.phone || cleaned,
         content: `Your GlassPlate password reset code is ${otp}. Valid for 15 minutes.`,
       });

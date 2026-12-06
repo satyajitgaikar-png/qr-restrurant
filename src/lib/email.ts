@@ -58,6 +58,70 @@ export async function sendBrevoEmail(input: SendEmailInput): Promise<SendEmailRe
   }
 }
 
+export function formatE164Phone(raw: string, defaultCountryCode = process.env.DEFAULT_COUNTRY_CODE || "+91"): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("+")) {
+    return "+" + trimmed.slice(1).replace(/\D/g, "");
+  }
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length === 10) {
+    const prefix = defaultCountryCode.startsWith("+") ? defaultCountryCode : `+${defaultCountryCode}`;
+    return `${prefix}${digits}`;
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    const prefix = defaultCountryCode.startsWith("+") ? defaultCountryCode : `+${defaultCountryCode}`;
+    return `${prefix}${digits.slice(1)}`;
+  }
+  return `+${digits}`;
+}
+
+export async function sendTwilioSms(input: {
+  to: string;
+  body: string;
+}): Promise<SendEmailResult> {
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_PHONE_NUMBER;
+  if (!sid || !token || !from) {
+    return {
+      sent: false,
+      error: "TWILIO_PHONE_NUMBER is not configured yet in Twilio Console / .env.",
+    };
+  }
+
+  try {
+    const authHeader = "Basic " + Buffer.from(`${sid}:${token}`).toString("base64");
+    const form = new URLSearchParams({
+      To: formatE164Phone(input.to),
+      From: from.trim(),
+      Body: input.body,
+    });
+
+    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+      method: "POST",
+      headers: {
+        Authorization: authHeader,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: form.toString(),
+    });
+
+    const data = (await res.json().catch(() => ({}))) as { sid?: string; message?: string };
+    if (!res.ok) {
+      const msg = data.message || `Twilio HTTP ${res.status}`;
+      console.warn("Twilio SMS failed:", msg);
+      return { sent: false, error: msg };
+    }
+
+    return { sent: true, messageId: data.sid };
+  } catch (err) {
+    return {
+      sent: false,
+      error: err instanceof Error ? err.message : "Twilio SMS network error",
+    };
+  }
+}
+
 export async function sendBrevoSms(input: {
   recipient: string;
   content: string;
@@ -78,7 +142,7 @@ export async function sendBrevoSms(input: {
       },
       body: JSON.stringify({
         sender,
-        recipient: input.recipient,
+        recipient: formatE164Phone(input.recipient),
         content: input.content,
         type: "transactional",
       }),
@@ -95,4 +159,14 @@ export async function sendBrevoSms(input: {
   } catch (err) {
     return { sent: false, error: err instanceof Error ? err.message : "SMS network error" };
   }
+}
+
+export async function sendSmsOtp(input: {
+  recipient: string;
+  content: string;
+}): Promise<SendEmailResult> {
+  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER) {
+    return sendTwilioSms({ to: input.recipient, body: input.content });
+  }
+  return sendBrevoSms(input);
 }

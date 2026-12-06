@@ -1,36 +1,44 @@
 # GlassPlate — Multi-Restaurant QR Ordering & Management SaaS
 
-A full-stack, multi-tenant QR Code restaurant ordering & management platform crafted with an Apple-inspired **Liquid Glass** (iOS / visionOS) design system.
+A full-stack, multi-tenant QR Code restaurant ordering & management platform crafted with an Apple-inspired **Liquid Glass** (iOS / visionOS) design system, architected for **Render + Supabase PostgreSQL**.
 
-## Modules Included
-1. **Super Admin Dashboard (`/admin`)**: Manage registered restaurants, subscriptions, platform users, and global settings.
-2. **Restaurant Owner Studio (`/dashboard`)**: Manage venue details, menu categories & dishes (with image upload), tables, QR codes, orders, team accounts, and analytics.
-3. **Customer QR Ordering (`/r/[slug]/t/[qrToken]` & `/scan`)**: Auto-detects table via QR code, displays full restaurant details, searchable menu, cart, online/cash checkout, and live SSE order status tracking.
-4. **Kitchen Display System (`/kitchen`)**: Real-time order queue with sound alerts and one-tap preparation transitions.
-5. **Staff Floor Dashboard (`/staff`)**: Live table occupancy grid, order serving, and cash payment collection.
-6. **Dynamic QR Management**: Generates high-res PNG/SVG QR codes and print-ready table tent cards.
-7. **Payment Management**: Integrated online checkout (`GlassPay`) and floor cash confirmation backed by a `payments` ledger.
-8. **Reports & Analytics**: Revenue trends, popular dishes, payment breakdown, and CSV export.
+## Architecture Overview
+- **Frontend & SSR:** Next.js 15 App Router, React 19, TypeScript, Tailwind CSS v4
+- **Backend & Real-Time:** Next.js Route Handlers (`/api/**`), JWT HTTP-only cookie auth (`jose` + `bcryptjs`), rate limiting, and Server-Sent Events (`/api/events`) for live Kitchen/Staff/Customer updates
+- **Database:** Dual-mode SQL adapter (`src/db/client.ts`) — zero-config local SQLite (`data/glassplate.db`) locally, and automatic **Supabase PostgreSQL (`pg`)** in production when `DATABASE_URL` is set
+- **Transactional Email:** Brevo REST API (`src/lib/email.ts`) for onboarding & password reset OTPs
 
-## Demo Accounts (Password: `Demo1234!`)
-- **Super Admin**: `admin@glassplate.app`
-- **Owner (Lumiere Sky Bistro)**: `owner@lumiere.app`
-- **Kitchen (Lumiere)**: `kitchen@lumiere.app`
-- **Staff (Lumiere)**: `staff@lumiere.app`
-- **Owner (Verdant Kitchen — 2nd Tenant)**: `owner@verdant.app`
+## Core Modules
+1. **Super Admin Control Center (`/admin`)**: Provision client restaurants, manage subscriptions & platform settings, inspect any tenant, and export full JSON backups.
+2. **Restaurant Owner Studio (`/dashboard`)**: Manage venue details, menu categories & items, tables, dynamic QR codes (PNG download & print cards), team accounts, orders, and analytics (CSV export).
+3. **Customer QR Ordering (`/r/[slug]/t/[qrToken]` & `/scan`)**: Auto-detects table via QR code, displays restaurant info, searchable menu, cart, online/cash checkout, and live order tracking.
+4. **Kitchen Display System (`/kitchen`)**: Real-time SSE ticket queue with chime toggle and preparation state transitions.
+5. **Staff Floor Dashboard (`/staff`)**: Live table occupancy controls, order serving, and cash collection.
+6. **Password Recovery (`/forgot-password`)**: OTP password reset via both Email and Mobile Number.
 
-## Local Setup & Run
+## Local Development
 ```bash
 npm install
 npm run dev
 ```
-The app initializes and seeds SQLite automatically at `data/glassplate.db` on startup—no external database daemon is required for local development.
+The app initializes and seeds SQLite automatically at `data/glassplate.db` on startup.
 
-## Production Deployment (Vercel + Supabase PostgreSQL)
-1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in the **Supabase SQL Editor**.
-2. Push this repository to GitHub and import it into **Vercel**.
-3. Configure Environment Variables in Vercel:
-   - `DATABASE_URL`: Your Supabase PostgreSQL connection string (`postgresql://postgres:...@db.*.supabase.co:5432/postgres`)
-   - `AUTH_SECRET`: A strong random 32+ character JWT secret
-   - `NEXT_PUBLIC_APP_URL`: Your production domain (e.g. `https://glassplate.vercel.app`)
-4. Deploy (`vercel --prod` or via GitHub integration).
+## Render + Supabase Production Deployment
+1. **Database (Supabase):**
+   - Open your Supabase project **SQL Editor** and execute [`supabase/schema.sql`](supabase/schema.sql).
+   - Copy your PostgreSQL connection string URI (`DATABASE_URL`).
+2. **Push to GitHub (Secrets Safe):**
+   - `.gitignore` automatically hides `.env*`, `data/`, `*.db`, `public/uploads/*`, and `*.tsbuildinfo`.
+3. **Deploy on Render:**
+   - Connect your GitHub repository in **Render** (uses [`render.yaml`](render.yaml) Blueprint or manual Web Service):
+     - **Build Command:** `npm ci && npm run build`
+     - **Start Command:** `npm run start`
+     - **Health Check Path:** `/api/health`
+   - Add Environment Variables in Render Dashboard:
+     - `NODE_ENV=production`
+     - `RENDER=true`
+     - `AUTH_SECRET` (32+ random characters)
+     - `DATABASE_URL` (your Supabase PostgreSQL URI)
+     - `NEXT_PUBLIC_APP_URL` (`https://your-service.onrender.com`)
+     - `NEXT_PUBLIC_SUPABASE_URL` & `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+     - `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`

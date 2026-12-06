@@ -17,10 +17,35 @@ export async function POST(req: NextRequest) {
 
     const allowed = new Set(["image/png", "image/jpeg", "image/webp", "image/svg+xml"]);
     if (!allowed.has(file.type)) {
-      return NextResponse.json({ error: "Only PNG, JPEG, WebP, or SVG images are supported." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Only PNG, JPEG, WebP, or SVG images are supported." },
+        { status: 400 }
+      );
     }
-    if (file.size > 3 * 1024 * 1024) {
-      return NextResponse.json({ error: "Image must be under 3MB." }, { status: 400 });
+
+    const isEphemeralHost =
+      process.env.RENDER === "true" || process.env.PERSIST_UPLOADS_INLINE === "true";
+    const maxBytes = isEphemeralHost ? 750 * 1024 : 3 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      return NextResponse.json(
+        {
+          error: isEphemeralHost
+            ? "Image must be under 750KB on cloud instances (or paste an external image URL)."
+            : "Image must be under 3MB.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const buffer = Buffer.from(await file.arrayBuffer());
+
+    // On ephemeral cloud hosts like Render without attached disk, persist inline data URI in DB
+    if (isEphemeralHost) {
+      const base64 = buffer.toString("base64");
+      return NextResponse.json(
+        { url: `data:${file.type};base64,${base64}` },
+        { status: 201 }
+      );
     }
 
     const extMap: Record<string, string> = {
@@ -32,7 +57,6 @@ export async function POST(req: NextRequest) {
     const filename = `img_${crypto.randomBytes(8).toString("hex")}${extMap[file.type] || ".png"}`;
     const uploadDir = path.join(process.cwd(), "public", "uploads");
     fs.mkdirSync(uploadDir, { recursive: true });
-    const buffer = Buffer.from(await file.arrayBuffer());
     fs.writeFileSync(path.join(uploadDir, filename), buffer);
 
     return NextResponse.json({ url: `/uploads/${filename}` }, { status: 201 });

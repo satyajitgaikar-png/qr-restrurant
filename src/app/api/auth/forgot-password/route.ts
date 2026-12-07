@@ -169,6 +169,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ...genericResponse,
       delivered,
+      deliveryMethod:
+        channel === "email"
+          ? delivered
+            ? "brevo_email"
+            : "none"
+          : delivered
+          ? deliveryNote.includes("email")
+            ? "email_backup"
+            : "sms"
+          : "none",
       ...(isLocalHost && !delivered
         ? {
             localPreviewOtp: otp,

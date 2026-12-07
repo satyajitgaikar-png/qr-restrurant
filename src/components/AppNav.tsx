@@ -97,14 +97,14 @@ export function AppNav({ user }: { user: SessionUser | null }) {
     <header className="no-print sticky top-3 z-40 mx-auto max-w-7xl px-3 sm:px-6">
       <div className="glass-nav flex items-center justify-between rounded-2xl px-4 py-2.5 sm:rounded-full sm:px-5">
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 text-white shadow-lg shadow-sky-500/30">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 text-slate-950 shadow-lg shadow-amber-500/30">
             <Sparkles className="h-4 w-4" />
           </span>
           <div className="leading-tight">
-            <span className="block text-sm font-semibold tracking-tight text-white">
+            <span className="block text-sm font-semibold uppercase tracking-[0.14em] text-white">
               GlassPlate
             </span>
-            <span className="block text-[11px] text-slate-300/70">
+            <span className="block text-[11px] text-amber-200/75">
               {user?.restaurantName || "QR Dining OS"}
             </span>
           </div>

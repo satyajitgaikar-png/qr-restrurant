@@ -64,7 +64,6 @@ export function AdminDashboardClient() {
     currentPassword: "",
     newFullName: "",
     newEmail: "",
-    newPhone: "",
     newPassword: "",
   });
   const [adminCredStatus, setAdminCredStatus] = useState("");
@@ -180,7 +179,6 @@ export function AdminDashboardClient() {
         currentPassword: adminCreds.currentPassword,
         newFullName: adminCreds.newFullName || undefined,
         newEmail: adminCreds.newEmail || undefined,
-        newPhone: adminCreds.newPhone || undefined,
         newPassword: adminCreds.newPassword || undefined,
       }),
     });
@@ -191,7 +189,6 @@ export function AdminDashboardClient() {
         currentPassword: "",
         newFullName: "",
         newEmail: "",
-        newPhone: "",
         newPassword: "",
       });
       loadOverview();
@@ -721,16 +718,6 @@ export function AdminDashboardClient() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-300">Recovery Mobile Number</label>
-              <input
-                type="tel"
-                value={adminCreds.newPhone}
-                onChange={(e) => setAdminCreds({ ...adminCreds, newPhone: e.target.value })}
-                placeholder="+91 98765 43210"
-                className="glass-input w-full rounded-2xl px-4 py-2.5 text-sm"
-              />
-            </div>
-            <div className="sm:col-span-2">
               <label className="mb-1 block text-xs text-slate-300">New Strong Password</label>
               <input
                 type="password"

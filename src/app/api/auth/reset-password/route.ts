@@ -6,8 +6,7 @@ import { hashPassword } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const resetSchema = z.object({
-  channel: z.enum(["email", "mobile"]),
-  identifier: z.string().min(4).max(120),
+  email: z.string().email("Please enter a valid email address."),
   otp: z.string().regex(/^\d{6}$/, "Enter the 6-digit verification code."),
   newPassword: z
     .string()
@@ -16,10 +15,6 @@ const resetSchema = z.object({
     .regex(/[A-Za-z]/, "Password must contain at least one letter.")
     .regex(/[0-9]/, "Password must contain at least one number."),
 });
-
-function normalizeDigits(raw: string): string {
-  return raw.replace(/\D/g, "");
-}
 
 function hashOtp(otp: string): string {
   return crypto.createHash("sha256").update(otp).digest("hex");
@@ -45,41 +40,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { channel, identifier, otp, newPassword } = parsed.data;
-    const cleaned = identifier.trim();
-
-    let user: { id: string; is_active: number } | undefined;
-    if (channel === "email") {
-      user = await db.get(
-        `SELECT id, is_active FROM users WHERE lower(email) = ?`,
-        [cleaned.toLowerCase()]
-      );
-    } else {
-      const targetDigits = normalizeDigits(cleaned);
-      const candidates = await db.query<{
-        id: string;
-        phone: string;
-        is_active: number;
-      }>(`SELECT id, phone, is_active FROM users`);
-
-      user = candidates.find((u) => {
-        const d = normalizeDigits(u.phone || "");
-        return d && (d === targetDigits || d.endsWith(targetDigits) || targetDigits.endsWith(d));
-      });
-
-      if (!user) {
-        const rests = await db.query<{ owner_id: string | null; phone: string }>(
-          `SELECT owner_id, phone FROM restaurants`
-        );
-        const matchedRest = rests.find((r) => {
-          const d = normalizeDigits(r.phone || "");
-          return d && (d === targetDigits || d.endsWith(targetDigits) || targetDigits.endsWith(d));
-        });
-        if (matchedRest?.owner_id) {
-          user = candidates.find((u) => u.id === matchedRest.owner_id);
-        }
-      }
-    }
+    const email = parsed.data.email.trim().toLowerCase();
+    const user = await db.get<{ id: string; is_active: number }>(
+      `SELECT id, is_active FROM users WHERE lower(email) = ?`,
+      [email]
+    );
 
     if (!user || !user.is_active) {
       return NextResponse.json(
@@ -96,10 +61,10 @@ export async function POST(req: NextRequest) {
     }>(
       `SELECT id, otp_hash, expires_at, used_at
        FROM password_reset_tokens
-       WHERE user_id = ? AND channel = ? AND used_at IS NULL
+       WHERE user_id = ? AND channel = 'email' AND used_at IS NULL
        ORDER BY created_at DESC
        LIMIT 1`,
-      [user.id, channel]
+      [user.id]
     );
 
     if (!token) {
@@ -116,15 +81,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (token.otp_hash !== hashOtp(otp)) {
+    if (token.otp_hash !== hashOtp(parsed.data.otp)) {
       return NextResponse.json({ error: "Incorrect verification code." }, { status: 400 });
     }
 
-    const newHash = await hashPassword(newPassword);
+    const newHash = await hashPassword(parsed.data.newPassword);
     const now = new Date().toISOString();
 
     await db.transaction(async (tx) => {
-      await tx.run(`UPDATE users SET password_hash = ? WHERE id = ?`, [newHash, user!.id]);
+      await tx.run(`UPDATE users SET password_hash = ? WHERE id = ?`, [newHash, user.id]);
       await tx.run(`UPDATE password_reset_tokens SET used_at = ? WHERE id = ?`, [now, token.id]);
     });
 

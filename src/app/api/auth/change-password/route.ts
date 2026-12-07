@@ -7,7 +7,6 @@ import type { SessionUser } from "@/types/domain";
 const changeSchema = z.object({
   currentPassword: z.string().min(4),
   newEmail: z.string().email().optional(),
-  newPhone: z.string().max(30).optional(),
   newFullName: z.string().min(2).max(80).optional(),
   newPassword: z
     .string()
@@ -35,10 +34,9 @@ export async function POST(req: NextRequest) {
     const userRow = await db.get<{
       id: string;
       email: string;
-      phone: string;
       password_hash: string;
       full_name: string;
-    }>(`SELECT id, email, phone, password_hash, full_name FROM users WHERE id = ?`, [auth.user.id]);
+    }>(`SELECT id, email, password_hash, full_name FROM users WHERE id = ?`, [auth.user.id]);
 
     if (!userRow) {
       return NextResponse.json({ error: "User not found." }, { status: 404 });
@@ -50,7 +48,6 @@ export async function POST(req: NextRequest) {
     }
 
     const nextEmail = parsed.data.newEmail ? parsed.data.newEmail.trim().toLowerCase() : userRow.email;
-    const nextPhone = parsed.data.newPhone !== undefined ? parsed.data.newPhone.trim() : userRow.phone;
     const nextName = parsed.data.newFullName ? parsed.data.newFullName.trim() : userRow.full_name;
 
     if (nextEmail !== userRow.email) {
@@ -68,8 +65,8 @@ export async function POST(req: NextRequest) {
       : userRow.password_hash;
 
     await db.run(
-      `UPDATE users SET email = ?, phone = ?, full_name = ?, password_hash = ? WHERE id = ?`,
-      [nextEmail, nextPhone, nextName, nextHash, auth.user.id]
+      `UPDATE users SET email = ?, full_name = ?, password_hash = ? WHERE id = ?`,
+      [nextEmail, nextName, nextHash, auth.user.id]
     );
 
     const updatedSession: SessionUser = {

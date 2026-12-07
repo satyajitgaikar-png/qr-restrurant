@@ -279,7 +279,7 @@ async function run() {
     const fpEmailRes = await fetch(`${BASE}/api/auth/forgot-password`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ channel: "email", identifier: "owner@lumiere.app" }),
+      body: JSON.stringify({ email: "owner@lumiere.app" }),
     });
     assert.equal(fpEmailRes.status, 200);
     const fpEmailJson = await fpEmailRes.json();
@@ -289,8 +289,7 @@ async function run() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        channel: "email",
-        identifier: "owner@lumiere.app",
+        email: "owner@lumiere.app",
         otp: fpEmailJson.localPreviewOtp,
         newPassword: "ResetEmail2026!",
       }),
@@ -298,30 +297,7 @@ async function run() {
     assert.equal(rpEmailRes.status, 200);
     await loginAs("owner@lumiere.app", "ResetEmail2026!");
 
-    // 12. Forgot Password via Mobile Number
-    const fpMobileRes = await fetch(`${BASE}/api/auth/forgot-password`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ channel: "mobile", identifier: "4158904410" }),
-    });
-    assert.equal(fpMobileRes.status, 200);
-    const fpMobileJson = await fpMobileRes.json();
-    assert.ok(fpMobileJson.localPreviewOtp, "Localhost mobile OTP should be returned");
-
-    const rpMobileRes = await fetch(`${BASE}/api/auth/reset-password`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        channel: "mobile",
-        identifier: "4158904410",
-        otp: fpMobileJson.localPreviewOtp,
-        newPassword: "ResetMobile2026!",
-      }),
-    });
-    assert.equal(rpMobileRes.status, 200);
-    await loginAs("owner@lumiere.app", "ResetMobile2026!");
-
-    console.log("All 12 E2E live HTTP integration & security checks PASSED!");
+    console.log("All 11 E2E live HTTP integration & security checks PASSED!");
   } finally {
     server.kill();
   }

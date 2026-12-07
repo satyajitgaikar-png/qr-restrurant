@@ -14,7 +14,7 @@ A full-stack, multi-tenant QR Code restaurant ordering & management platform cra
 3. **Customer QR Ordering (`/r/[slug]/t/[qrToken]` & `/scan`)**: Auto-detects table via QR code, displays restaurant info, searchable menu, cart, online/cash checkout, and live order tracking.
 4. **Kitchen Display System (`/kitchen`)**: Real-time SSE ticket queue with chime toggle and preparation state transitions.
 5. **Staff Floor Dashboard (`/staff`)**: Live table occupancy controls, order serving, and cash collection.
-6. **Password Recovery (`/forgot-password`)**: OTP password reset via both Email and Mobile Number.
+6. **Password Recovery (`/forgot-password`)**: OTP password reset via Email (Brevo).
 
 ## Local Development
 ```bash

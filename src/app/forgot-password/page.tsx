@@ -9,13 +9,11 @@ import {
   KeyRound,
   Lock,
   Mail,
-  Phone,
   Sparkles,
 } from "lucide-react";
 
 export default function ForgotPasswordPage() {
-  const [channel, setChannel] = useState<"email" | "mobile">("email");
-  const [identifier, setIdentifier] = useState("");
+  const [email, setEmail] = useState("");
   const [step, setStep] = useState<"request" | "verify" | "done">("request");
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -35,14 +33,14 @@ export default function ForgotPasswordPage() {
       const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ channel, identifier }),
+        body: JSON.stringify({ email }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Could not send verification code.");
         return;
       }
-      setInfoMsg(data.message || "Verification code sent.");
+      setInfoMsg(data.message || "Verification code sent to your email.");
       if (data.localPreviewOtp) {
         setPreviewOtp(data.localPreviewOtp);
       }
@@ -67,8 +65,7 @@ export default function ForgotPasswordPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          channel,
-          identifier,
+          email,
           otp: otp.trim(),
           newPassword,
         }),
@@ -97,7 +94,7 @@ export default function ForgotPasswordPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Sign In
           </Link>
-          <span className="inline-flex items-center gap-1 text-xs text-sky-300">
+          <span className="inline-flex items-center gap-1 text-xs text-amber-300">
             <Sparkles className="h-3.5 w-3.5" />
             GlassPlate
           </span>
@@ -105,48 +102,8 @@ export default function ForgotPasswordPage() {
 
         <h1 className="text-2xl font-semibold tracking-tight text-white">Reset Password</h1>
         <p className="mt-1 text-sm text-slate-300/75">
-          Recover your account using your registered Email or Mobile Number.
+          Recover your account using your registered Email address.
         </p>
-
-        {/* Channel Switcher */}
-        {step !== "done" && (
-          <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-white/5 p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setChannel("email");
-                setIdentifier("");
-                setError("");
-                setStep("request");
-              }}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-medium transition ${
-                channel === "email"
-                  ? "glass-btn-primary font-semibold"
-                  : "text-slate-300 hover:text-white"
-              }`}
-            >
-              <Mail className="h-3.5 w-3.5" />
-              Email
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setChannel("mobile");
-                setIdentifier("");
-                setError("");
-                setStep("request");
-              }}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-medium transition ${
-                channel === "mobile"
-                  ? "glass-btn-primary font-semibold"
-                  : "text-slate-300 hover:text-white"
-              }`}
-            >
-              <Phone className="h-3.5 w-3.5" />
-              Mobile Number
-            </button>
-          </div>
-        )}
 
         {error && (
           <div className="mt-4 rounded-2xl border border-rose-400/35 bg-rose-500/15 px-4 py-3 text-xs text-rose-200">
@@ -155,7 +112,7 @@ export default function ForgotPasswordPage() {
         )}
 
         {infoMsg && step === "verify" && (
-          <div className="mt-4 rounded-2xl border border-sky-400/35 bg-sky-500/15 px-4 py-3 text-xs text-sky-100">
+          <div className="mt-4 rounded-2xl border border-amber-400/35 bg-amber-500/15 px-4 py-3 text-xs text-amber-100">
             {infoMsg}
           </div>
         )}
@@ -171,22 +128,16 @@ export default function ForgotPasswordPage() {
           <form onSubmit={requestCode} className="mt-5 space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                {channel === "email" ? "Registered Email Address" : "Registered Mobile Number"}
+                Registered Email Address
               </label>
               <div className="relative">
-                {channel === "email" ? (
-                  <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                ) : (
-                  <Phone className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                )}
+                <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                 <input
-                  type={channel === "email" ? "email" : "tel"}
+                  type="email"
                   required
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder={
-                    channel === "email" ? "owner@restaurant.com" : "+1 415 890 4410"
-                  }
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="owner@restaurant.com"
                   className="glass-input w-full rounded-2xl py-3 pl-10 pr-4 text-sm"
                 />
               </div>
@@ -197,7 +148,7 @@ export default function ForgotPasswordPage() {
               disabled={loading}
               className="glass-btn-primary flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold disabled:opacity-60"
             >
-              {loading ? "Sending Code..." : "Send 6-Digit Reset Code"}
+              {loading ? "Sending Code..." : "Send 6-Digit Email Code"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
@@ -274,7 +225,7 @@ export default function ForgotPasswordPage() {
               onClick={() => setStep("request")}
               className="w-full text-center text-xs text-slate-400 hover:text-white"
             >
-              Request a different code
+              Use a different email
             </button>
           </form>
         )}
